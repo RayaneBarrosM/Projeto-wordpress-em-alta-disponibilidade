@@ -1,10 +1,10 @@
-# Projeto Wordpress em alta-disponibilidade
+# Projeto WordPress em alta-disponibilidade
 
 ## 💭Objetivos
 
-- inplantar a plataforma Wordpress na nuvem AWS
-- garantir alta disponibilidade, escalabilidade e resiliencia
-- armazenar dados em banco relacional SQL
+- Implantar a plataforma WordPress na nuvem AWS
+- Garantir alta disponibilidade, escalabilidade e resiliência
+- Armazenar dados em banco relacional SQL
 
 ## 💻Tecnologias utilizadas
 - **Infraestrutura em Nuvem:** AWS (Amazon Web Services)
@@ -22,32 +22,32 @@
 ## 1) VPC
 
 1. Procure por VPC
-2. clique em `criar VPC`
-3. Selecione a opção "VPC e muito mais
-4. nomeie, escolha 2 zonas de disponibilidade, 2 sub-redes publicas e 4 sub-redes privadas
+2. Clique em `criar VPC`
+3. Selecione a opção `VPC e muito mais`
+4. nomeie, escolha 2 zonas de disponibilidade, 2 sub-redes públicas e 4 sub-redes privadas
 5. clique em `Criar VPC`
 <img width="1322" height="848" alt="image" src="https://github.com/user-attachments/assets/6e026b77-2838-4c89-8529-a1454a153913" />
 
-## Subnets
+## 2) Subnets
 
 1. Escolha 2 sub-redes uma em cada AZ e renomeie como subnet-rds
 
 ## Tabela de rotas
 
-As tabelas de rotas conjunto de regras que determinam o trafego
+As tabelas de rotas são um conjunto de regras que determinam o tráfego
 
-1. As tabelas foram criadas automaticamente, então verifique se o internet gateway na tabela publica e se dois natgataways foram criados para duas tabelas privadas
+1. As tabelas foram criadas automaticamente, então verifique se o internet gateway na tabela pública e se dois NAT Gateways foram criados para duas tabelas privadas
 2. Selecione a tabela private1
-3. Após isso va na aba `Associação de subrede`
+3. Após isso vá na aba `Associação de subrede`
 4. Clique em `editar associação`
-5. Selecione as subredes privadas que fazem parte da mesma zona
+5. Selecione as sub-redes privadas que fazem parte da mesma zona
 6. Refaça o processo com a tabela private2
 
 <img width="686" height="370" alt="image" src="https://github.com/user-attachments/assets/52aee927-50b8-4190-a729-1f9eced35ae5" />
 
-# 2) Security Group
+# 3) Security Group
 
-Para continuar o projeto devem ser feitos securitys groups para o Bastion Host, ALB, EC2, RDS e EFS.
+Para continuar o projeto devem ser feitos security groups para o Bastion Host, ALB, EC2, RDS e EFS.
 **Entradas**
 | Security Group | Tipo | Origem |
 | --- | --- | --- |
@@ -55,14 +55,22 @@ Para continuar o projeto devem ser feitos securitys groups para o Bastion Host, 
 | SG-Load-Balancer | HTTP | 0.0.0.0/0 |
 | SG-EC2 | HTTP | SG-ALB |
 | | SSH | SG-Bastion |
-| | Todo trafego | IP |
+| | Todo tráfego | IP |
 | SG-RDS | MySQL/Aurora | SG-EC2 |
 | SG-EFS | NFS | SG-EC2 |
 
-**Saidas**
-| Security Group | Tipo | Origem |
+**Saídas**
+| Security Group | Tipo | Destino |
 | --- | --- | --- |
-# 3) Configurando Banco de dados(RDS)
+|SG-Bastion | SSH (TCP 22) | SG-EC2 |
+|SG-Load-Balancer |	HTTP (TCP 80) |	SG-EC2 |
+|SG-EC2 | MySQL/Aurora (TCP 3306) |	SG-RDS |
+|SG-EC2 | NFS (TCP 2049) | SG-EFS |
+|SG-EC2 | HTTP / HTTPS | 0.0.0.0/0 |
+
+
+
+# 4) Configurando Banco de dados(RDS)
 
 1. Na barra de busca pesquise por RDS
 2. Procure na barra lateral por `Grupos de sub-redes`
@@ -70,27 +78,27 @@ Para continuar o projeto devem ser feitos securitys groups para o Bastion Host, 
 4. Em zona de disponibilidade escolha `us-east-a` e `us-east-b` e selecione as subnets privadas separadas anteriormente para o rds
 5. Clique em `Criar`
 6. Procure na barra lateral por banco de dados
-7. clique em `criar banco de dados`
+7. Clique em `criar banco de dados`
 8. Escolha criação padrão
 9. Em opções de mecanismo escolha MYSQL versão 8.0.42
-10. Escolha modelo de nivel gratuito single-AZ(para fins educativos)
-11. de um nome para o banco, coloque seu nome de usuario(admin) e escolha a opção autogerenciada
-12. escolha a instancia db.t3.micro
+10. Escolha modelo de nível gratuito single-AZ(para fins educativos)
+11. Dê um nome para o banco, coloque seu nome de usuario(admin) e escolha a opção autogerenciada
+12. Escolha a instância db.t3.micro
 13. Escolha Grupo de segurança SG-RDS
 14. Clique em `criar banco de dados`
 
 <img width="818" height="65" alt="image" src="https://github.com/user-attachments/assets/69bc7151-1f46-49a3-a6ec-ad45ebab4998" />
 
-## 4) Criando EFS
+## 5) Criando EFS
 
 1. Acesse o Console do EFS
 2. Clique em `Criar sistema de arquivos` e `Personalizar`
-3. nomeie e passe para apro´xima pagina
-4. Foram criado um **Mount Target** em cada AZ da sua VPC
+3. Nomeie e passe para a próxima página
+4. Foram criados um **Mount Target** em cada AZ da sua VPC
 5. Verifique se os IDs são das sub-nets rds
-6. clique em `Criar`
+6. Clique em `Criar`
 
-## 4) Launch Template
+## 6) Launch Template
 
 1. crie um User data
 
@@ -109,7 +117,7 @@ sudo systemctl enable docker
 sudo usermod -a -G docker ec2-user
 echo "  -> Docker configurado e iniciado."
 
-sudo curl -L "<https://github.com/docker/compose/releases/latest/download/docker-compose-$>(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+sudo curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
 sudo chmod +x /usr/local/bin/docker-compose
 echo "  -> Docker Compose instalado."
 
@@ -177,59 +185,59 @@ echo "=== ✅ INSTALAÇÃO CONCLUÍDA EM: $(date) ===" | sudo tee /var/log/wordp
 ```
 
 1. No console EC2 procure por modelo de execução
-2. clique em `criar`
+2. Clique em `criar`
 3. Dê um nome ao seu template.
 4. Selecione a AMI Amazon
 5. Escolha o tipo de instância `t2.micro`
 6. Selecione a chave SSH usada anteriormente para acesso ou crie uma nova
 7. Associe os SGs EC2
-8. expanda a seção "Detalhes avançados" e cole o script
+8. Expanda a seção "Detalhes avançados" e cole o script
 
-# 5) Criar o Application Load Balancer (ALB)
+# 7) Criar o Application Load Balancer (ALB)
 
 1. No console da EC2 procure por Load Balancer
-2. clique em `Load Balancer`
+2. Clique em `Load Balancer`
 3. Escolha `Application load balancer`
 4. Mude para **internet facing**
 5. Deixe **Grupos de IPs** desmarcado
 6. Selecione suas subnets públicas
 7. Escolha o security group SG-ALB
 8. clique em `Criar grupo de destino`
-9. nomeie e em **Configurações avançadas**
+9. Nomeie e em **Configurações avançadas**
 10. Porta da verificação: Porta de tráfego (Traffic port)
 11. Salve e volte para o ALB
 12. Atualize os grupos de destinos e selecione o que acabou de ser criado
 
-# 6) Criar o Auto Scaling Group (ASG):
+# 8) Criar o Auto Scaling Group (ASG):
 
 1. Clique em **Create Auto Scaling group**
 2. Dê um nome ao seu ASG
 3. Selecione o **Launch Template** que você acabou de criar
-4. adicione a sua VPC e todas as subnets privadas -> próximo
+4. Adicione a sua VPC e todas as subnets privadas -> próximo
 5. Vincule o ASG ao seu Application Load Balancer(ALB) e escolha o destino
 6. Passe para a próxima etapa
-7. Em tamanho do grupo coloque **Capacidade desejada: 2**, **Capacidade desejada: 2** e **Capacidade desejada: 2**
+7. Em tamanho do grupo coloque **Capacidade mínima: 2**, **Capacidade máxima: 2** e **Capacidade desejada: 2**
 8. Escolha Política de dimensionamento com monitoramento do objetivo e nomeie
-9. clique em `criar`
+9. Clique em `criar`
 
-# 6) Testando
+# 9) Testando
 
-1. Crie uma instancia para fazer a coneção com a instancia privada via Bastion Host
-2. Utilize a mesma chave de acesso anterior, habilite IP publico e permita apenas trafego ssh
+1. Crie uma instância para fazer a conexão com a instância privada via Bastion Host
+2. Utilize a mesma chave de acesso anterior, habilite IP público e permita apenas tráfego ssh
 3. Abra o powershell ou Git Bash e rode o comando
 
 ```
   scp -i "KeyPair-04.pem" "KeyPair-04.pem" ec2-user@SEU_IP_PUBLICO_BASTION_HOST:/home/ec2-user/
   ssh -i "caminho-da-chave-de-acesso.pem" ec2-user@IP-instancia Bastion_host
-  chmod 400chave-de-acesso.pem
-  ssh -i "chave-de-acesso.pem" ec2-user@IP-privado-instancia-wordpress
+  chmod 400 chave-de-acesso.pem
+  ssh -i "chave-de-acesso.pem" ec2-user@IP-privado-instância-wordpress
   cat /var/log/wordpress-install.log #para ver os logs
 
 ```
 
-**Caso de unhealth no grupo de destino**
-verifique a internet com o comando `ping google.com`
+**Caso apareça unhealthy no grupo de destino**
+Verifique a internet com o comando `ping google.com`
 
-## 7) Editando WordPress
-Para saber mais sobre como editar o wordpress [Clique aqui](./Wordpress-Edição.md)
+## 10) Editando WordPress
+Para saber mais sobre como editar o WordPress [Clique aqui](./Wordpress-Edição.md)
 
